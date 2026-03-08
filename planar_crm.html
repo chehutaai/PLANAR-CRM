@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1B3F6B">
+<title>ПЛАНАР CRM</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap');
+
+  :root {
+    --blue:    #1B3F6B;
+    --blue-d:  #122B4B;
+    --orange:  #E8511F;
+    --orange-l:#F07040;
+    --bg:      #F0F2F5;
+    --white:   #FFFFFF;
+    --text:    #2C3E50;
+    --muted:   #7F8C8D;
+    --border:  #D5DCE5;
+    --green:   #27AE60;
+    --yellow:  #F39C12;
+    --red:     #E74C3C;
+    --card:    #FFFFFF;
+    --r:       12px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Manrope', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    overflow-x: hidden;
+    font-size: 14px;
+  }
+
+  /* ── SETUP SCREEN ── */
+  #setup-screen {
+    min-height: 100dvh;
+    background: linear-gradient(160deg, var(--blue-d) 0%, var(--blue) 50%, #1e4d80 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  #setup-screen .logo { color: #fff; font-size: 36px; font-weight: 900; letter-spacing: 6px; margin-bottom: 4px; }
+  #setup-screen .sub  { color: rgba(255,255,255,.55); font-size: 12px; letter-spacing: 2px; margin-bottom: 40px; }
+  .setup-card {
+    background: rgba(255,255,255,.07);
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 20px;
+    padding: 28px 24px;
+    width: 100%; max-width: 420px;
+    backdrop-filter: blur(16px);
+  }
+  .setup-card h2 { color: #fff; font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+  .setup-card p  { color: rgba(255,255,255,.55); font-size: 12px; line-height: 1.6; margin-bottom: 20px; }
+  .setup-card .hint {
+    background: rgba(255,255,255,.08);
+    border-radius: 10px; padding: 12px 14px;
+    color: rgba(255,255,255,.7); font-size: 11.5px; line-height: 1.7;
+    margin-bottom: 20px;
+  }
+  .setup-card .hint b { color: #fff; }
+  .setup-card label  { display: block; color: rgba(255,255,255,.6); font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; margin-bottom: 6px; margin-top: 14px; }
+  .setup-card input  {
+    width: 100%; background: rgba(255,255,255,.1);
+    border: 1.5px solid rgba(255,255,255,.2);
+    border-radius: 10px; padding: 12px 14px;
+    color: #fff; font-size: 13px; font-family: 'Courier New', monospace;
+    outline: none; transition: border .2s;
+  }
+  .setup-card input:focus { border-color: var(--orange); }
+  .setup-card input::placeholder { color: rgba(255,255,255,.3); }
+  #status-msg { font-size: 12px; margin-top: 10px; min-height: 18px; font-weight: 600; }
+  .btn-primary {
+    width: 100%; margin-top: 20px;
+    background: var(--orange); color: #fff;
+    border: none; border-radius: 12px;
+    padding: 14px; font-size: 15px; font-weight: 700;
+    font-family: 'Manrope', sans-serif;
+    cursor: pointer; transition: background .2s, transform .1s;
+  }
+  .btn-primary:active { transform: scale(.97); }
+  .btn-primary.secondary {
+    background: rgba(255,255,255,.12); margin-top: 10px; font-size: 13px;
+  }
+
+  /* ── APP SHELL ── */
+  #app { display: none; flex-direction: column; min-height: 100dvh; }
+
+  /* Header */
+  .app-header {
+    background: var(--blue);
+    padding: 0 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 56px;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 12px rgba(0,0,0,.25);
+  }
+  .app-header .brand { color: #fff; font-size: 18px; font-weight: 900; letter-spacing: 3px; }
+  .app-header .brand span { color: var(--orange); }
+  .app-header .hdr-right { display: flex; align-items: center; gap: 8px; }
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 8px;
+    background: rgba(255,255,255,.1); border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 18px; transition: background .15s;
+  }
+  .icon-btn:active { background: rgba(255,255,255,.2); }
+
+  /* Page title bar */
+  .page-title {
+    padding: 16px 16px 8px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .page-title h1 { font-size: 20px; font-weight: 800; color: var(--blue); }
+  .btn-add {
+    background: var(--orange); color: #fff;
+    border: none; border-radius: 10px;
+    padding: 8px 16px; font-size: 13px; font-weight: 700;
+    font-family: 'Manrope', sans-serif; cursor: pointer;
+    display: flex; align-items: center; gap: 6px;
+    transition: background .15s, transform .1s;
+  }
+  .btn-add:active { transform: scale(.95); }
+
+  /* Content */
+  .page-content {
+    flex: 1; padding: 8px 16px 16px;
+    padding-bottom: calc(80px + var(--safe-bottom));
+    overflow-y: auto;
+  }
+
+  /* Bottom nav */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--white);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding-bottom: var(--safe-bottom);
+    z-index: 100;
+    box-shadow: 0 -4px 20px rgba(0,0,0,.08);
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 8px 4px; cursor: pointer;
+    color: var(--muted); transition: color .2s;
+    border: none; background: none;
+    font-family: 'Manrope', sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nav-item .ni-icon { font-size: 22px; margin-bottom: 2px; line-height: 1; }
+  .nav-item .ni-label { font-size: 10px; font-weight: 600; }
+  .nav-item.active { color: var(--orange); }
+  .nav-item.active .ni-icon { transform: translateY(-2px); }
+
+  /* Cards */
+  .card {
+    background: var(--card); border-radius: var(--r);
+    border: 1px solid var(--border);
+    margin-bottom: 12px; overflow: hidden;
+  }
+  .card-body { padding: 14px 16px; }
+
+  /* Stat cards row */
+  .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .stat-card {
+    background: var(--card); border-radius: var(--r);
+    border: 1px solid var(--border);
+    padding: 14px 16px; position: relative; overflow: hidden;
+  }
+  .stat-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0;
+    height: 3px; background: var(--accent, var(--blue));
+  }
+  .stat-card .sc-label { font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  .stat-card .sc-value { font-size: 24px; font-weight: 800; color: var(--accent, var(--blue)); line-height: 1; }
+  .stat-card .sc-sub   { font-size: 10px; color: var(--muted); margin-top: 3px; }
+
+  /* Section header */
+  .section-hdr {
+    font-size: 13px; font-weight: 700; color: var(--blue);
+    margin: 16px 0 10px; text-transform: uppercase; letter-spacing: .5px;
+  }
+
+  /* Deal / customer row */
+  .list-item {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--r); margin-bottom: 8px;
+    padding: 14px 16px; cursor: pointer;
+    transition: border-color .15s, box-shadow .15s;
+    display: flex; align-items: flex-start; gap: 12px;
+  }
+  .list-item:active { border-color: var(--orange); box-shadow: 0 0 0 2px rgba(232,81,31,.1); }
+  .list-item .li-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: var(--bg); display: flex; align-items: center;
+    justify-content: center; font-size: 18px; flex-shrink: 0;
+  }
+  .list-item .li-body { flex: 1; min-width: 0; }
+  .list-item .li-title { font-size: 14px; font-weight: 700; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .list-item .li-sub   { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .list-item .li-right { text-align: right; flex-shrink: 0; }
+  .list-item .li-amount { font-size: 14px; font-weight: 700; color: var(--blue); }
+  .list-item .li-badge  { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; color: #fff; margin-top: 4px; }
+
+  /* Stage colors */
+  .stage-new          { background: var(--muted); }
+  .stage-qualification{ background: #3498DB; }
+  .stage-proposal     { background: #9B59B6; }
+  .stage-negotiation  { background: var(--yellow); }
+  .stage-closed_won   { background: var(--green); }
+  .stage-closed_lost  { background: var(--red); }
+
+  /* Search */
+  .search-wrap { position: relative; margin-bottom: 12px; }
+  .search-wrap input {
+    width: 100%; height: 40px;
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 20px; padding: 0 40px 0 16px;
+    font-size: 13px; font-family: 'Manrope', sans-serif;
+    outline: none; transition: border .2s; color: var(--text);
+  }
+  .search-wrap input:focus { border-color: var(--blue); }
+  .search-wrap .si { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+
+  /* Filter pills */
+  .filter-pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px; scrollbar-width: none; }
+  .filter-pills::-webkit-scrollbar { display: none; }
+  .pill {
+    flex-shrink: 0; padding: 5px 12px; border-radius: 20px;
+    background: var(--card); border: 1.5px solid var(--border);
+    font-size: 12px; font-weight: 600; cursor: pointer; color: var(--muted);
+    white-space: nowrap; transition: all .15s;
+    font-family: 'Manrope', sans-serif;
+  }
+  .pill.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+  /* Drawer / modal */
+  .drawer-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.45);
+    z-index: 200; opacity: 0; pointer-events: none;
+    transition: opacity .25s;
+  }
+  .drawer-overlay.open { opacity: 1; pointer-events: all; }
+  .drawer {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--white); border-radius: 20px 20px 0 0;
+    z-index: 201; padding: 0 0 calc(16px + var(--safe-bottom));
+    transform: translateY(100%); transition: transform .3s cubic-bezier(.4,0,.2,1);
+    max-height: 92dvh; overflow-y: auto;
+  }
+  .drawer.open { transform: translateY(0); }
+  .drawer-handle { width: 40px; height: 4px; background: var(--border); border-radius: 2px; margin: 12px auto 0; }
+  .drawer-title {
+    padding: 16px 20px 12px; font-size: 17px; font-weight: 800;
+    color: var(--blue); border-bottom: 1px solid var(--border);
+  }
+  .drawer-content { padding: 16px 20px; }
+
+  /* Form fields */
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%; border: 1.5px solid var(--border); border-radius: 10px;
+    padding: 11px 14px; font-size: 14px; font-family: 'Manrope', sans-serif;
+    outline: none; background: var(--bg); color: var(--text);
+    transition: border .2s; -webkit-appearance: none; appearance: none;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--blue); background: #fff; }
+  .form-group textarea { height: 80px; resize: none; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* Drawer action buttons */
+  .drawer-actions { display: flex; gap: 10px; padding: 0 20px; margin-top: 4px; }
+  .btn-cancel {
+    flex: 1; padding: 13px; border: 1.5px solid var(--border);
+    border-radius: 12px; background: #fff; color: var(--text);
+    font-size: 14px; font-weight: 700; font-family: 'Manrope', sans-serif; cursor: pointer;
+  }
+  .btn-save {
+    flex: 2; padding: 13px; border: none;
+    border-radius: 12px; background: var(--blue); color: #fff;
+    font-size: 14px; font-weight: 700; font-family: 'Manrope', sans-serif; cursor: pointer;
+    transition: background .15s;
+  }
+  .btn-save:active { background: var(--orange); }
+  .btn-danger {
+    padding: 13px; border: none; border-radius: 12px;
+    background: var(--red); color: #fff;
+    font-size: 14px; font-weight: 700; font-family: 'Manrope', sans-serif; cursor: pointer;
+  }
+
+  /* Plan table */
+  .plan-table { width: 100%; border-collapse: collapse; }
+  .plan-table th {
+    background: var(--blue); color: #fff; font-size: 11px; font-weight: 700;
+    padding: 8px 10px; text-align: left;
+  }
+  .plan-table td {
+    padding: 10px; font-size: 12px; border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  .plan-table tr:nth-child(even) td { background: #F7F9FC; }
+  .plan-table tr.current-month td { background: #EBF5FB !important; }
+  .pct-badge {
+    display: inline-block; font-size: 11px; font-weight: 700;
+    padding: 2px 8px; border-radius: 6px; color: #fff;
+  }
+  .pct-green  { background: var(--green); }
+  .pct-yellow { background: var(--yellow); }
+  .pct-red    { background: var(--red); }
+
+  /* Progress bar */
+  .progress-bar { height: 8px; background: #E0E7F0; border-radius: 4px; overflow: hidden; margin-top: 6px; }
+  .progress-fill { height: 100%; border-radius: 4px; transition: width .4s ease; background: linear-gradient(90deg, var(--blue), var(--orange)); }
+
+  /* KAM card */
+  .kam-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 14px 16px; margin-bottom: 10px; }
+  .kam-card .kam-name { font-size: 15px; font-weight: 700; margin-bottom: 2px; }
+  .kam-card .kam-pos  { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .kam-card .kam-nums { display: flex; gap: 16px; }
+  .kam-card .kam-num  { flex: 1; }
+  .kam-card .kam-num-label { font-size: 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+  .kam-card .kam-num-val   { font-size: 16px; font-weight: 800; color: var(--blue); }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: calc(80px + var(--safe-bottom) + 10px); left: 16px; right: 16px;
+    background: #1a1a2e; color: #fff; border-radius: 12px;
+    padding: 12px 16px; font-size: 13px; font-weight: 600;
+    z-index: 300; transform: translateY(20px); opacity: 0;
+    transition: all .3s; pointer-events: none; text-align: center;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* Loading */
+  .loading { text-align: center; padding: 40px 16px; color: var(--muted); }
+  .spinner { width: 32px; height: 32px; border: 3px solid var(--border); border-top-color: var(--blue); border-radius: 50%; animation: spin .7s linear infinite; margin: 0 auto 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Empty state */
+  .empty { text-align: center; padding: 48px 16px; color: var(--muted); }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+  .empty p { font-size: 14px; }
+
+  /* Half selector */
+  .half-selector { display: flex; gap: 8px; margin-bottom: 14px; }
+  .half-btn {
+    flex: 1; padding: 10px; border: 1.5px solid var(--border);
+    border-radius: 10px; background: var(--card); color: var(--muted);
+    font-size: 13px; font-weight: 600; font-family: 'Manrope', sans-serif; cursor: pointer;
+    transition: all .15s;
+  }
+  .half-btn.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+  /* Year selector */
+  .year-row { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 16px; }
+  .year-btn { width: 32px; height: 32px; border-radius: 8px; background: var(--card); border: 1.5px solid var(--border); color: var(--text); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .year-val { font-size: 17px; font-weight: 800; color: var(--blue); }
+
+  /* Edit month row tappable */
+  .plan-table tr.editable:active td { background: rgba(232,81,31,.06) !important; }
+
+  /* Refresh btn */
+  .refresh-btn {
+    background: rgba(27,63,107,.08); border: 1.5px solid var(--border);
+    border-radius: 10px; padding: 7px 14px;
+    font-size: 12px; font-weight: 700; color: var(--blue);
+    font-family: 'Manrope', sans-serif; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════ SETUP SCREEN ══════════════ -->
+<div id="setup-screen">
+  <div class="logo">ПЛАНАР</div>
+  <div class="sub">CRM · MOBILE</div>
+  <div class="setup-card">
+    <h2>Подключение к Supabase</h2>
+    <p>Одноразовая настройка. URL сохранится на устройстве.</p>
+    <div class="hint">
+      <b>Как получить ключи:</b><br>
+      1. supabase.com → ваш проект<br>
+      2. <b>Project Settings → API</b><br>
+      3. Скопируйте <b>Project URL</b> и <b>anon public key</b>
+    </div>
+    <label>Project URL</label>
+    <input id="inp-url" type="url" placeholder="https://xxxx.supabase.co" autocomplete="off" autocorrect="off" spellcheck="false">
+    <label>Anon Key</label>
+    <input id="inp-key" type="text" placeholder="eyJhbGciO..." autocomplete="off" autocorrect="off" spellcheck="false">
+    <div id="status-msg"></div>
+    <button class="btn-primary" onclick="connectSupabase()">Подключиться →</button>
+    <button class="btn-primary secondary" onclick="testConnection()">Проверить связь</button>
+  </div>
+</div>
+
+<!-- ══════════════ APP ══════════════ -->
+<div id="app">
+  <!-- Header -->
+  <header class="app-header">
+    <div class="brand">ПЛАНАР <span>CRM</span></div>
+    <div class="hdr-right">
+      <button class="icon-btn" onclick="resetConnection()" title="Настройки">⚙️</button>
+    </div>
+  </header>
+
+  <!-- Pages -->
+  <div style="flex:1; overflow: hidden;">
+
+    <!-- DASHBOARD -->
+    <div id="page-dashboard" class="page-content" style="display:none">
+      <div class="page-title">
+        <h1>Дашборд</h1>
+        <button class="refresh-btn" onclick="loadDashboard()">↻ Обновить</button>
+      </div>
+      <div id="dash-content"><div class="loading"><div class="spinner"></div>Загрузка...</div></div>
+    </div>
+
+    <!-- DEALS -->
+    <div id="page-deals" class="page-content" style="display:none">
+      <div class="page-title">
+        <h1>Сделки</h1>
+        <button class="btn-add" onclick="openDealDrawer()">＋ Новая</button>
+      </div>
+      <div class="search-wrap">
+        <input id="deals-search" placeholder="Поиск сделки..." oninput="loadDeals()" autocomplete="off">
+        <span class="si">🔍</span>
+      </div>
+      <div class="filter-pills" id="stage-pills"></div>
+      <div id="deals-list"><div class="loading"><div class="spinner"></div>Загрузка...</div></div>
+    </div>
+
+    <!-- CUSTOMERS -->
+    <div id="page-customers" class="page-content" style="display:none">
+      <div class="page-title">
+        <h1>Заказчики</h1>
+        <button class="btn-add" onclick="openCustomerDrawer()">＋ Добавить</button>
+      </div>
+      <div class="search-wrap">
+        <input id="customers-search" placeholder="Поиск заказчика..." oninput="loadCustomers()" autocomplete="off">
+        <span class="si">🔍</span>
+      </div>
+      <div id="customers-list"><div class="loading"><div class="spinner"></div>Загрузка...</div></div>
+    </div>
+
+    <!-- PLAN -->
+    <div id="page-plan" class="page-content" style="display:none">
+      <div class="page-title"><h1>План продаж</h1></div>
+      <div class="year-row">
+        <button class="year-btn" onclick="changeYear(-1)">‹</button>
+        <span class="year-val" id="plan-year-lbl"></span>
+        <button class="year-btn" onclick="changeYear(1)">›</button>
+      </div>
+      <div class="half-selector">
+        <button class="half-btn active" id="half-btn-1" onclick="selectHalf(1)">1-е полугодие</button>
+        <button class="half-btn" id="half-btn-2" onclick="selectHalf(2)">2-е полугодие</button>
+      </div>
+      <div id="plan-stats" class="stats-row" style="margin-bottom:14px;"></div>
+      <div class="card">
+        <div class="card-body">
+          <div class="form-group" style="margin-bottom:8px;">
+            <label>План на полугодие (₽)</label>
+            <input type="number" id="plan-amount-inp" placeholder="0" style="background:#fff;">
+          </div>
+          <button class="btn-save" style="width:100%;border-radius:10px;padding:11px;" onclick="savePlan()">💾 Сохранить план</button>
+        </div>
+      </div>
+      <div class="section-hdr">По месяцам</div>
+      <div class="card" style="overflow:hidden; padding:0;">
+        <div style="overflow-x:auto;">
+          <table class="plan-table" id="plan-table"></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- KAM -->
+    <div id="page-kam" class="page-content" style="display:none">
+      <div class="page-title"><h1>КАМ</h1></div>
+      <div id="kam-list"><div class="loading"><div class="spinner"></div>Загрузка...</div></div>
+    </div>
+
+  </div>
+
+  <!-- Bottom nav -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" id="nav-dashboard" onclick="goTo('dashboard')">
+      <span class="ni-icon">📊</span><span class="ni-label">Дашборд</span>
+    </button>
+    <button class="nav-item" id="nav-deals" onclick="goTo('deals')">
+      <span class="ni-icon">💼</span><span class="ni-label">Сделки</span>
+    </button>
+    <button class="nav-item" id="nav-customers" onclick="goTo('customers')">
+      <span class="ni-icon">🏢</span><span class="ni-label">Клиенты</span>
+    </button>
+    <button class="nav-item" id="nav-plan" onclick="goTo('plan')">
+      <span class="ni-icon">📈</span><span class="ni-label">План</span>
+    </button>
+    <button class="nav-item" id="nav-kam" onclick="goTo('kam')">
+      <span class="ni-icon">👥</span><span class="ni-label">КАМ</span>
+    </button>
+  </nav>
+</div>
+
+<!-- ══════════════ DRAWERS ══════════════ -->
+
+<!-- Deal Drawer -->
+<div class="drawer-overlay" id="deal-overlay" onclick="closeDrawer('deal')"></div>
+<div class="drawer" id="deal-drawer">
+  <div class="drawer-handle"></div>
+  <div class="drawer-title" id="deal-drawer-title">Новая сделка</div>
+  <div class="drawer-content">
+    <input type="hidden" id="deal-id">
+    <div class="form-group">
+      <label>Название *</label>
+      <input type="text" id="d-title" placeholder="Название сделки">
+    </div>
+    <div class="form-group">
+      <label>Заказчик</label>
+      <select id="d-customer"></select>
+    </div>
+    <div class="form-group">
+      <label>КАМ</label>
+      <select id="d-kam"></select>
+    </div>
+    <div class="form-group">
+      <label>Стадия</label>
+      <select id="d-stage">
+        <option value="new">Новая</option>
+        <option value="qualification">Квалификация</option>
+        <option value="proposal">КП отправлено</option>
+        <option value="negotiation">Переговоры</option>
+        <option value="closed_won">Закрыта (Победа)</option>
+        <option value="closed_lost">Закрыта (Отказ)</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Сумма (₽)</label>
+        <input type="number" id="d-amount" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label>Вероятность %</label>
+        <input type="number" id="d-prob" placeholder="0" min="0" max="100">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Продукт</label>
+      <input type="text" id="d-product" placeholder="Продукт / решение">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Плановая дата</label>
+        <input type="date" id="d-planned">
+      </div>
+      <div class="form-group">
+        <label>Дата закрытия</label>
+        <input type="date" id="d-actual">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Примечания</label>
+      <textarea id="d-notes" placeholder="Комментарии..."></textarea>
+    </div>
+  </div>
+  <div class="drawer-actions">
+    <button class="btn-cancel" onclick="closeDrawer('deal')">Отмена</button>
+    <button class="btn-danger" id="deal-delete-btn" onclick="deleteDeal()" style="display:none">🗑</button>
+    <button class="btn-save" onclick="saveDeal()">💾 Сохранить</button>
+  </div>
+</div>
+
+<!-- Customer Drawer -->
+<div class="drawer-overlay" id="customer-overlay" onclick="closeDrawer('customer')"></div>
+<div class="drawer" id="customer-drawer">
+  <div class="drawer-handle"></div>
+  <div class="drawer-title" id="customer-drawer-title">Новый заказчик</div>
+  <div class="drawer-content">
+    <input type="hidden" id="cust-id">
+    <div class="form-group">
+      <label>Компания *</label>
+      <input type="text" id="c-company" placeholder="Название организации">
+    </div>
+    <div class="form-group">
+      <label>Контакт</label>
+      <input type="text" id="c-contact" placeholder="ФИО">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Телефон</label>
+        <input type="tel" id="c-phone" placeholder="+7...">
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="c-email" placeholder="email@...">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Регион</label>
+        <input type="text" id="c-region" placeholder="Регион">
+      </div>
+      <div class="form-group">
+        <label>ИНН</label>
+        <input type="text" id="c-inn" placeholder="ИНН">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Отрасль</label>
+      <input type="text" id="c-industry" placeholder="Отрасль">
+    </div>
+    <div class="form-group">
+      <label>Примечания</label>
+      <textarea id="c-notes" placeholder="Дополнительно..."></textarea>
+    </div>
+  </div>
+  <div class="drawer-actions">
+    <button class="btn-cancel" onclick="closeDrawer('customer')">Отмена</button>
+    <button class="btn-danger" id="cust-delete-btn" onclick="deleteCustomer()" style="display:none">🗑</button>
+    <button class="btn-save" onclick="saveCustomer()">💾 Сохранить</button>
+  </div>
+</div>
+
+<!-- Month Sales Drawer -->
+<div class="drawer-overlay" id="month-overlay" onclick="closeDrawer('month')"></div>
+<div class="drawer" id="month-drawer">
+  <div class="drawer-handle"></div>
+  <div class="drawer-title" id="month-drawer-title">Факт продаж</div>
+  <div class="drawer-content">
+    <input type="hidden" id="month-num">
+    <div class="form-group">
+      <label>Факт продаж за месяц (₽)</label>
+      <input type="number" id="month-fact" placeholder="0">
+    </div>
+  </div>
+  <div class="drawer-actions">
+    <button class="btn-cancel" onclick="closeDrawer('month')">Отмена</button>
+    <button class="btn-save" onclick="saveMonthFact()">💾 Сохранить</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════
+//  ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ
+// ═══════════════════════════════════════════
+let sb = null;
+let currentPage = 'dashboard';
+let currentStageFilter = null;
+let planYear = new Date().getFullYear();
+let planHalf = new Date().getMonth() < 6 ? 1 : 2;
+let planData = { plan: 0, actuals: {} };
+let cachedCustomers = [];
+let cachedKams = [];
+
+const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const STAGES = {
+  new:           { name: 'Новая',           cls: 'stage-new' },
+  qualification: { name: 'Квалификация',    cls: 'stage-qualification' },
+  proposal:      { name: 'КП отправлено',   cls: 'stage-proposal' },
+  negotiation:   { name: 'Переговоры',      cls: 'stage-negotiation' },
+  closed_won:    { name: 'Закрыта (Победа)',cls: 'stage-closed_won' },
+  closed_lost:   { name: 'Закрыта (Отказ)', cls: 'stage-closed_lost' },
+};
+
+// ═══════════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════════
+const fmt = v => Number(v||0).toLocaleString('ru-RU', {maximumFractionDigits:0}) + ' ₽';
+const fmtN = v => Number(v||0).toLocaleString('ru-RU', {maximumFractionDigits:0});
+
+function toast(msg, ms=2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), ms);
+}
+
+function pctBadge(p) {
+  const cls = p >= 100 ? 'pct-green' : p >= 70 ? 'pct-yellow' : 'pct-red';
+  return `<span class="pct-badge ${cls}">${p.toFixed(1)}%</span>`;
+}
+
+// ═══════════════════════════════════════════
+//  SUPABASE CONNECTION
+// ═══════════════════════════════════════════
+function loadSaved() {
+  const url = localStorage.getItem('sb_url');
+  const key = localStorage.getItem('sb_key');
+  if (url && key) {
+    document.getElementById('inp-url').value = url;
+    document.getElementById('inp-key').value = key;
+    initSupabase(url, key);
+    return true;
+  }
+  return false;
+}
+
+function initSupabase(url, key) {
+  sb = supabase.createClient(url, key);
+}
+
+async function testConnection() {
+  const url = document.getElementById('inp-url').value.trim();
+  const key = document.getElementById('inp-key').value.trim();
+  if (!url || !key) { setStatus('Введите URL и ключ', false); return; }
+  setStatus('Проверяем...', null);
+  try {
+    const client = supabase.createClient(url, key);
+    const { error } = await client.from('users').select('id').limit(1);
+    if (error) throw error;
+    setStatus('✓ Подключение успешно!', true);
+  } catch(e) {
+    setStatus('✗ ' + (e.message || e), false);
+  }
+}
+
+async function connectSupabase() {
+  const url = document.getElementById('inp-url').value.trim();
+  const key = document.getElementById('inp-key').value.trim();
+  if (!url || !key) { setStatus('Введите оба поля', false); return; }
+  setStatus('Подключаемся...', null);
+  try {
+    const client = supabase.createClient(url, key);
+    const { error } = await client.from('users').select('id').limit(1);
+    if (error) throw error;
+    localStorage.setItem('sb_url', url);
+    localStorage.setItem('sb_key', key);
+    sb = client;
+    startApp();
+  } catch(e) {
+    setStatus('✗ ' + (e.message || e), false);
+  }
+}
+
+function setStatus(msg, ok) {
+  const el = document.getElementById('status-msg');
+  el.textContent = msg;
+  el.style.color = ok === true ? '#27AE60' : ok === false ? '#E74C3C' : '#7F8C8D';
+}
+
+function resetConnection() {
+  if (!confirm('Сбросить подключение?')) return;
+  localStorage.removeItem('sb_url');
+  localStorage.removeItem('sb_key');
+  location.reload();
+}
+
+function startApp() {
+  document.getElementById('setup-screen').style.display = 'none';
+  const app = document.getElementById('app');
+  app.style.display = 'flex';
+  app.style.flexDirection = 'column';
+  initStagePills();
+  document.getElementById('plan-year-lbl').textContent = planYear;
+  goTo('dashboard');
+}
+
+// ═══════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════
+function goTo(page) {
+  ['dashboard','deals','customers','plan','kam'].forEach(p => {
+    document.getElementById('page-' + p).style.display = p === page ? 'block' : 'none';
+    document.getElementById('nav-' + p).classList.toggle('active', p === page);
+  });
+  currentPage = page;
+  if (page === 'dashboard')  loadDashboard();
+  if (page === 'deals')      loadDeals();
+  if (page === 'customers')  loadCustomers();
+  if (page === 'plan')       loadPlan();
+  if (page === 'kam')        loadKAM();
+}
+
+// ═══════════════════════════════════════════
+//  DASHBOARD
+// ═══════════════════════════════════════════
+async function loadDashboard() {
+  const el = document.getElementById('dash-content');
+  el.innerHTML = '<div class="loading"><div class="spinner"></div>Загрузка...</div>';
+  try {
+    const year = new Date().getFullYear();
+    const { data: deals } = await sb.from('deals').select('*');
+    const { data: kams }  = await sb.from('users').select('*, kam_targets(*)').eq('role','kam').eq('is_active',1);
+
+    const total = deals.length;
+    const open  = deals.filter(d => !['closed_won','closed_lost'].includes(d.stage)).length;
+    const won   = deals.filter(d => d.stage === 'closed_won').length;
+    const pipe  = deals.filter(d => !['closed_won','closed_lost'].includes(d.stage)).reduce((s,d)=>s+(d.amount||0),0);
+
+    const recent = [...deals].sort((a,b) => (b.updated_at||'').localeCompare(a.updated_at||'')).slice(0,5);
+    const { data: customers } = await sb.from('customers').select('id,company_name');
+    const { data: users }     = await sb.from('users').select('id,full_name');
+    const custMap = Object.fromEntries((customers||[]).map(c=>[c.id,c.company_name]));
+    const userMap = Object.fromEntries((users||[]).map(u=>[u.id,u.full_name]));
+
+    el.innerHTML = `
+      <div class="stats-row">
+        <div class="stat-card" style="--accent:var(--blue)">
+          <div class="sc-label">Всего сделок</div>
+          <div class="sc-value">${total}</div>
+        </div>
+        <div class="stat-card" style="--accent:#3498DB">
+          <div class="sc-label">Открытых</div>
+          <div class="sc-value">${open}</div>
+        </div>
+        <div class="stat-card" style="--accent:var(--green)">
+          <div class="sc-label">Побед</div>
+          <div class="sc-value">${won}</div>
+        </div>
+        <div class="stat-card" style="--accent:var(--orange)">
+          <div class="sc-label">Pipeline</div>
+          <div class="sc-value" style="font-size:16px;">${fmt(pipe)}</div>
+          <div class="sc-sub">потенциал</div>
+        </div>
+      </div>
+
+      <div class="section-hdr">Результаты КАМ (${year})</div>
+      ${(kams||[]).map(k => {
+        const target = (k.kam_targets||[]).find(t=>t.year===year && t.quarter===0);
+        const plan   = target ? target.target_amount : 0;
+        const fact   = deals.filter(d=>d.kam_id===k.id && d.stage==='closed_won' && (d.actual_date||'').startsWith(year+'')).reduce((s,d)=>s+(d.amount||0),0);
+        const pct    = plan > 0 ? fact/plan*100 : 0;
+        return `
+          <div class="kam-card">
+            <div class="kam-name">${k.full_name}</div>
+            <div class="kam-pos">${k.position||'КАМ'}</div>
+            <div class="kam-nums">
+              <div class="kam-num"><div class="kam-num-label">План</div><div class="kam-num-val" style="font-size:13px;">${fmt(plan)}</div></div>
+              <div class="kam-num"><div class="kam-num-label">Факт</div><div class="kam-num-val" style="font-size:13px;">${fmt(fact)}</div></div>
+              <div class="kam-num"><div class="kam-num-label">%</div><div class="kam-num-val" style="color:${pct>=100?'var(--green)':pct>=70?'var(--yellow)':'var(--red)'}">${pct.toFixed(0)}%</div></div>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(pct,100)}%"></div></div>
+          </div>`;
+      }).join('')}
+
+      <div class="section-hdr">Последние сделки</div>
+      ${recent.map(d => {
+        const s = STAGES[d.stage] || {name:'—',cls:'stage-new'};
+        return `<div class="list-item" onclick="editDeal(${d.id})">
+          <div class="li-icon">💼</div>
+          <div class="li-body">
+            <div class="li-title">${d.title}</div>
+            <div class="li-sub">${custMap[d.customer_id]||'—'} · ${userMap[d.kam_id]||'—'}</div>
+          </div>
+          <div class="li-right">
+            <div class="li-amount">${fmt(d.amount)}</div>
+            <div class="li-badge ${s.cls}">${s.name}</div>
+          </div>
+        </div>`;
+      }).join('')}
+    `;
+  } catch(e) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><p>${e.message}</p></div>`;
+  }
+}
+
+// ═══════════════════════════════════════════
+//  DEALS
+// ═══════════════════════════════════════════
+function initStagePills() {
+  const wrap = document.getElementById('stage-pills');
+  wrap.innerHTML = `<button class="pill active" onclick="filterStage(null, this)">Все</button>` +
+    Object.entries(STAGES).map(([k,v])=>`<button class="pill" onclick="filterStage('${k}',this)">${v.name}</button>`).join('');
+}
+
+function filterStage(stage, el) {
+  currentStageFilter = stage;
+  document.querySelectorAll('#stage-pills .pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  loadDeals();
+}
+
+async function loadDeals() {
+  const el = document.getElementById('deals-list');
+  const search = document.getElementById('deals-search').value.trim().toLowerCase();
+  el.innerHTML = '<div class="loading"><div class="spinner"></div>Загрузка...</div>';
+  try {
+    let q = sb.from('deals').select('*, customers(company_name), users(full_name)').order('updated_at', {ascending:false});
+    if (currentStageFilter) q = q.eq('stage', currentStageFilter);
+    const { data } = await q;
+    let rows = data || [];
+    if (search) rows = rows.filter(d =>
+      (d.title||'').toLowerCase().includes(search) ||
+      (d.customers?.company_name||'').toLowerCase().includes(search) ||
+      (d.users?.full_name||'').toLowerCase().includes(search)
+    );
+    if (!rows.length) {
+      el.innerHTML = '<div class="empty"><div class="empty-icon">💼</div><p>Нет сделок</p></div>';
+      return;
+    }
+    el.innerHTML = rows.map(d => {
+      const s = STAGES[d.stage]||{name:'—',cls:'stage-new'};
+      return `<div class="list-item" onclick="editDeal(${d.id})">
+        <div class="li-icon">💼</div>
+        <div class="li-body">
+          <div class="li-title">${d.title}</div>
+          <div class="li-sub">${d.customers?.company_name||'—'} · ${d.users?.full_name||'—'}</div>
+        </div>
+        <div class="li-right">
+          <div class="li-amount">${fmt(d.amount)}</div>
+          <div class="li-badge ${s.cls}">${s.name}</div>
+        </div>
+      </div>`;
+    }).join('');
+  } catch(e) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><p>${e.message}</p></div>`;
+  }
+}
+
+async function openDealDrawer(data=null) {
+  document.getElementById('deal-id').value = '';
+  document.getElementById('d-title').value = '';
+  document.getElementById('d-amount').value = '';
+  document.getElementById('d-prob').value = '';
+  document.getElementById('d-product').value = '';
+  document.getElementById('d-notes').value = '';
+  document.getElementById('d-planned').value = '';
+  document.getElementById('d-actual').value = '';
+  document.getElementById('d-stage').value = 'new';
+  document.getElementById('deal-delete-btn').style.display = 'none';
+  document.getElementById('deal-drawer-title').textContent = data ? 'Редактировать сделку' : 'Новая сделка';
+
+  // Load selects
+  if (!cachedCustomers.length) {
+    const { data: c } = await sb.from('customers').select('id,company_name').order('company_name');
+    cachedCustomers = c || [];
+  }
+  if (!cachedKams.length) {
+    const { data: u } = await sb.from('users').select('id,full_name').eq('is_active',1).order('full_name');
+    cachedKams = u || [];
+  }
+  document.getElementById('d-customer').innerHTML = '<option value="">— Не выбрано —</option>' +
+    cachedCustomers.map(c=>`<option value="${c.id}">${c.company_name}</option>`).join('');
+  document.getElementById('d-kam').innerHTML = '<option value="">— Не выбрано —</option>' +
+    cachedKams.map(u=>`<option value="${u.id}">${u.full_name}</option>`).join('');
+
+  if (data) {
+    document.getElementById('deal-id').value = data.id;
+    document.getElementById('d-title').value = data.title||'';
+    document.getElementById('d-customer').value = data.customer_id||'';
+    document.getElementById('d-kam').value = data.kam_id||'';
+    document.getElementById('d-stage').value = data.stage||'new';
+    document.getElementById('d-amount').value = data.amount||'';
+    document.getElementById('d-prob').value = data.probability||'';
+    document.getElementById('d-product').value = data.product||'';
+    document.getElementById('d-planned').value = (data.planned_date||'').slice(0,10);
+    document.getElementById('d-actual').value = (data.actual_date||'').slice(0,10);
+    document.getElementById('d-notes').value = data.notes||'';
+    document.getElementById('deal-delete-btn').style.display = 'block';
+  }
+  openDrawer('deal');
+}
+
+async function editDeal(id) {
+  const { data } = await sb.from('deals').select('*').eq('id',id).single();
+  if (data) openDealDrawer(data);
+}
+
+async function saveDeal() {
+  const title = document.getElementById('d-title').value.trim();
+  if (!title) { toast('Введите название сделки'); return; }
+  const id = document.getElementById('deal-id').value;
+  const now = new Date().toISOString();
+  const row = {
+    title,
+    customer_id: document.getElementById('d-customer').value || null,
+    kam_id:      document.getElementById('d-kam').value || null,
+    stage:       document.getElementById('d-stage').value,
+    amount:      parseFloat(document.getElementById('d-amount').value)||0,
+    probability: parseInt(document.getElementById('d-prob').value)||0,
+    product:     document.getElementById('d-product').value.trim(),
+    planned_date:document.getElementById('d-planned').value||'',
+    actual_date: document.getElementById('d-actual').value||'',
+    notes:       document.getElementById('d-notes').value.trim(),
+    updated_at:  now,
+  };
+  try {
+    if (id) {
+      await sb.from('deals').update(row).eq('id', id);
+    } else {
+      row.created_at = now;
+      await sb.from('deals').insert(row);
+    }
+    closeDrawer('deal');
+    toast(id ? 'Сделка обновлена ✓' : 'Сделка создана ✓');
+    loadDeals();
+    cachedCustomers = []; cachedKams = [];
+  } catch(e) { toast('Ошибка: ' + e.message); }
+}
+
+async function deleteDeal() {
+  const id = document.getElementById('deal-id').value;
+  if (!id || !confirm('Удалить сделку?')) return;
+  await sb.from('deals').delete().eq('id', id);
+  closeDrawer('deal');
+  toast('Сделка удалена');
+  loadDeals();
+}
+
+// ═══════════════════════════════════════════
+//  CUSTOMERS
+// ═══════════════════════════════════════════
+async function loadCustomers() {
+  const el = document.getElementById('customers-list');
+  const search = document.getElementById('customers-search').value.trim().toLowerCase();
+  el.innerHTML = '<div class="loading"><div class="spinner"></div>Загрузка...</div>';
+  try {
+    let q = sb.from('customers').select('*').order('company_name');
+    const { data } = await q;
+    let rows = data || [];
+    if (search) rows = rows.filter(c =>
+      (c.company_name||'').toLowerCase().includes(search) ||
+      (c.contact_person||'').toLowerCase().includes(search) ||
+      (c.region||'').toLowerCase().includes(search)
+    );
+    if (!rows.length) {
+      el.innerHTML = '<div class="empty"><div class="empty-icon">🏢</div><p>Нет заказчиков</p></div>';
+      return;
+    }
+    el.innerHTML = rows.map(c => `
+      <div class="list-item" onclick="editCustomer(${c.id})">
+        <div class="li-icon">🏢</div>
+        <div class="li-body">
+          <div class="li-title">${c.company_name}</div>
+          <div class="li-sub">${[c.contact_person, c.region, c.industry].filter(Boolean).join(' · ')||'—'}</div>
+        </div>
+        <div class="li-right" style="font-size:11px;color:var(--muted);padding-top:2px;">${c.phone||''}</div>
+      </div>`).join('');
+  } catch(e) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><p>${e.message}</p></div>`;
+  }
+}
+
+function openCustomerDrawer(data=null) {
+  ['cust-id','c-company','c-contact','c-phone','c-email','c-region','c-inn','c-industry','c-notes'].forEach(id=>{
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('cust-delete-btn').style.display = 'none';
+  document.getElementById('customer-drawer-title').textContent = data ? 'Редактировать заказчика' : 'Новый заказчик';
+  if (data) {
+    document.getElementById('cust-id').value = data.id;
+    document.getElementById('c-company').value = data.company_name||'';
+    document.getElementById('c-contact').value = data.contact_person||'';
+    document.getElementById('c-phone').value = data.phone||'';
+    document.getElementById('c-email').value = data.email||'';
+    document.getElementById('c-region').value = data.region||'';
+    document.getElementById('c-inn').value = data.inn||'';
+    document.getElementById('c-industry').value = data.industry||'';
+    document.getElementById('c-notes').value = data.notes||'';
+    document.getElementById('cust-delete-btn').style.display = 'block';
+  }
+  openDrawer('customer');
+}
+
+async function editCustomer(id) {
+  const { data } = await sb.from('customers').select('*').eq('id',id).single();
+  if (data) openCustomerDrawer(data);
+}
+
+async function saveCustomer() {
+  const name = document.getElementById('c-company').value.trim();
+  if (!name) { toast('Введите название компании'); return; }
+  const id = document.getElementById('cust-id').value;
+  const row = {
+    company_name:   name,
+    contact_person: document.getElementById('c-contact').value.trim(),
+    phone:          document.getElementById('c-phone').value.trim(),
+    email:          document.getElementById('c-email').value.trim(),
+    region:         document.getElementById('c-region').value.trim(),
+    inn:            document.getElementById('c-inn').value.trim(),
+    industry:       document.getElementById('c-industry').value.trim(),
+    notes:          document.getElementById('c-notes').value.trim(),
+  };
+  try {
+    if (id) {
+      await sb.from('customers').update(row).eq('id', id);
+    } else {
+      row.created_at = new Date().toISOString();
+      await sb.from('customers').insert(row);
+    }
+    closeDrawer('customer');
+    toast(id ? 'Заказчик обновлён ✓' : 'Заказчик добавлен ✓');
+    loadCustomers();
+    cachedCustomers = [];
+  } catch(e) { toast('Ошибка: ' + e.message); }
+}
+
+async function deleteCustomer() {
+  const id = document.getElementById('cust-id').value;
+  if (!id || !confirm('Удалить заказчика?')) return;
+  await sb.from('customers').delete().eq('id', id);
+  closeDrawer('customer');
+  toast('Заказчик удалён');
+  loadCustomers();
+  cachedCustomers = [];
+}
+
+// ═══════════════════════════════════════════
+//  PLAN
+// ═══════════════════════════════════════════
+function changeYear(d) {
+  planYear += d;
+  document.getElementById('plan-year-lbl').textContent = planYear;
+  loadPlan();
+}
+
+function selectHalf(h) {
+  planHalf = h;
+  document.getElementById('half-btn-1').classList.toggle('active', h===1);
+  document.getElementById('half-btn-2').classList.toggle('active', h===2);
+  loadPlan();
+}
+
+function halfMonths() {
+  return planHalf === 1 ? [1,2,3,4,5,6] : [7,8,9,10,11,12];
+}
+
+async function loadPlan() {
+  const months = halfMonths();
+  const curMonth = new Date().getMonth()+1;
+  const curYear  = new Date().getFullYear();
+
+  try {
+    const { data: planRow } = await sb.from('company_plan')
+      .select('plan_amount').eq('year',planYear).eq('half',planHalf).maybeSingle();
+    const plan = planRow?.plan_amount || 0;
+    document.getElementById('plan-amount-inp').value = plan || '';
+
+    const { data: actRows } = await sb.from('monthly_sales')
+      .select('month,actual_amount').eq('year',planYear).in('month',months);
+    const actuals = Object.fromEntries((actRows||[]).map(r=>[r.month,r.actual_amount]));
+    planData = { plan, actuals };
+
+    const monthlyPlan = plan > 0 ? plan/6 : 0;
+    const totalFact = months.reduce((s,m)=>s+(actuals[m]||0),0);
+    const remain = Math.max(0, plan - totalFact);
+    const pctOverall = plan > 0 ? totalFact/plan*100 : 0;
+    const pctColor = pctOverall>=100?'var(--green)':pctOverall>=70?'var(--yellow)':'var(--red)';
+
+    document.getElementById('plan-stats').innerHTML = `
+      <div class="stat-card" style="--accent:var(--blue)">
+        <div class="sc-label">План полугодия</div>
+        <div class="sc-value" style="font-size:15px;">${fmt(plan)}</div>
+      </div>
+      <div class="stat-card" style="--accent:var(--green)">
+        <div class="sc-label">Факт накопл.</div>
+        <div class="sc-value" style="font-size:15px;">${fmt(totalFact)}</div>
+      </div>
+      <div class="stat-card" style="--accent:var(--yellow)">
+        <div class="sc-label">Остаток</div>
+        <div class="sc-value" style="font-size:15px;">${fmt(remain)}</div>
+      </div>
+      <div class="stat-card" style="--accent:${pctColor}">
+        <div class="sc-label">Выполнение</div>
+        <div class="sc-value" style="color:${pctColor}">${pctOverall.toFixed(1)}%</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(pctOverall,100)}%"></div></div>
+      </div>`;
+
+    let cum = 0;
+    const rows = months.map(m => {
+      const fact = actuals[m]||0;
+      cum += fact;
+      const pm = plan > 0 ? fact/monthlyPlan*100 : 0;
+      const pc = plan > 0 ? cum/plan*100 : 0;
+      const isCur = m===curMonth && planYear===curYear;
+      return `<tr class="${isCur?'current-month':''} editable" onclick="openMonthDrawer(${m})" style="cursor:pointer;">
+        <td><b>${MONTHS[m-1]}</b></td>
+        <td>${fmtN(monthlyPlan)}</td>
+        <td>${fmtN(fact)}</td>
+        <td>${pctBadge(pm)}</td>
+        <td>${fmtN(cum)}</td>
+        <td>${pctBadge(pc)}</td>
+      </tr>`;
+    }).join('');
+
+    document.getElementById('plan-table').innerHTML = `
+      <thead><tr>
+        <th>Месяц</th><th>План мес.</th><th>Факт</th><th>%</th><th>Накоп.</th><th>% полуг.</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>`;
+
+  } catch(e) { toast('Ошибка загрузки плана: ' + e.message); }
+}
+
+async function savePlan() {
+  const amount = parseFloat(document.getElementById('plan-amount-inp').value)||0;
+  try {
+    await sb.from('company_plan').upsert({ year:planYear, half:planHalf, plan_amount:amount }, { onConflict:'year,half' });
+    toast('План сохранён ✓');
+    loadPlan();
+  } catch(e) { toast('Ошибка: ' + e.message); }
+}
+
+function openMonthDrawer(month) {
+  document.getElementById('month-num').value = month;
+  document.getElementById('month-drawer-title').textContent = `Факт — ${MONTHS[month-1]} ${planYear}`;
+  document.getElementById('month-fact').value = planData.actuals[month]||'';
+  openDrawer('month');
+}
+
+async function saveMonthFact() {
+  const month = parseInt(document.getElementById('month-num').value);
+  const amount = parseFloat(document.getElementById('month-fact').value)||0;
+  try {
+    await sb.from('monthly_sales').upsert({ year:planYear, month, actual_amount:amount }, { onConflict:'year,month' });
+    closeDrawer('month');
+    toast('Сохранено ✓');
+    loadPlan();
+  } catch(e) { toast('Ошибка: ' + e.message); }
+}
+
+// ═══════════════════════════════════════════
+//  KAM
+// ═══════════════════════════════════════════
+async function loadKAM() {
+  const el = document.getElementById('kam-list');
+  el.innerHTML = '<div class="loading"><div class="spinner"></div>Загрузка...</div>';
+  try {
+    const year = new Date().getFullYear();
+    const { data: kams } = await sb.from('users').select('*').eq('role','kam').eq('is_active',1).order('full_name');
+    const { data: targets } = await sb.from('kam_targets').select('*').eq('year',year);
+    const { data: deals }   = await sb.from('deals').select('*').eq('stage','closed_won');
+
+    const tMap = Object.fromEntries((targets||[]).map(t=>[`${t.user_id}_${t.quarter}`,t.target_amount]));
+
+    el.innerHTML = (kams||[]).map(k => {
+      const plan = tMap[`${k.id}_0`]||0;
+      const fact = (deals||[]).filter(d=>d.kam_id===k.id && (d.actual_date||'').startsWith(year+'')).reduce((s,d)=>s+(d.amount||0),0);
+      const pct  = plan > 0 ? fact/plan*100 : 0;
+      const color = pct>=100?'var(--green)':pct>=70?'var(--yellow)':'var(--red)';
+      return `
+        <div class="kam-card">
+          <div class="kam-name">${k.full_name}</div>
+          <div class="kam-pos">${k.position||'КАМ'}</div>
+          <div class="kam-nums">
+            <div class="kam-num"><div class="kam-num-label">Годовой план</div><div class="kam-num-val" style="font-size:12px;">${fmt(plan)}</div></div>
+            <div class="kam-num"><div class="kam-num-label">Факт ${year}</div><div class="kam-num-val" style="font-size:12px;">${fmt(fact)}</div></div>
+            <div class="kam-num"><div class="kam-num-label">Выполнение</div><div class="kam-num-val" style="color:${color}">${pct.toFixed(0)}%</div></div>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(pct,100)}%"></div></div>
+        </div>`;
+    }).join('') || '<div class="empty"><div class="empty-icon">👥</div><p>Нет КАМ</p></div>';
+  } catch(e) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><p>${e.message}</p></div>`;
+  }
+}
+
+// ═══════════════════════════════════════════
+//  DRAWER HELPERS
+// ═══════════════════════════════════════════
+function openDrawer(name) {
+  document.getElementById(name+'-overlay').classList.add('open');
+  document.getElementById(name+'-drawer').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeDrawer(name) {
+  document.getElementById(name+'-overlay').classList.remove('open');
+  document.getElementById(name+'-drawer').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+// ═══════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════
+if (!loadSaved()) {
+  document.getElementById('setup-screen').style.display = 'flex';
+} else {
+  startApp();
+}
+</script>
+</body>
+</html>
